@@ -6,6 +6,9 @@
   <title>작업지시서 통합 관리 시스템</title>
   <script src="https://cdn.jsdelivr.net/npm/javascript-lp-solver@0.4.24/prod/solver.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     /* ==========================================================================
        1. 테마 색상 변수 (cell-inbound.html 라이트 / 다크 팔레트 통일)
@@ -2136,6 +2139,47 @@
 
 #view-production { padding: 0; min-height: auto; background: transparent; }
 
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fb-status-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .fb-status-pill.synced {
+      background: var(--status-ok-bg);
+      color: var(--status-ok);
+      border-color: var(--status-ok-border);
+    }
+    .fb-status-pill.syncing {
+      background: var(--status-warn-bg);
+      color: var(--status-warn);
+      border-color: var(--status-warn-border);
+    }
+    .fb-status-pill.error {
+      background: var(--status-ng-bg);
+      color: var(--status-ng);
+      border-color: var(--status-ng);
+    }
+    .fb-user-email {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -2218,6 +2262,13 @@
           <button type="button" id="sidebarOpenBtn" class="sidebar-open-btn hidden" onclick="toggleSidebar(false)" title="메뉴 열기">☰</button>
           <h1 id="topbarTitle" class="page-title">작업지시서 생성/관리</h1>
           <span class="topbar-badge">로컬 오프라인 자동 저장</span>
+        </div>
+        <div class="topbar-right">
+          <span id="fbSyncStatus" class="fb-status-pill">오프라인 (로그인 안 됨)</span>
+          <span id="fbUserEmail" class="fb-user-email hidden"></span>
+          <button type="button" id="fbSyncNowBtn" class="btn-secondary btn-sm hidden" onclick="CloudSync.syncNow()">🔄 지금 동기화</button>
+          <button type="button" id="fbLoginBtn" class="btn-primary btn-sm" onclick="CloudSync.signIn()">🔐 Google 로그인</button>
+          <button type="button" id="fbLogoutBtn" class="btn-secondary btn-sm hidden" onclick="CloudSync.signOut()">로그아웃</button>
         </div>
       </header>
 
@@ -12612,6 +12663,242 @@ window.poApplyTheme = poApplyTheme;
     document.addEventListener('DOMContentLoaded', initInbound);
   } else {
     initInbound();
+  }
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDUKyGa6quTB_-lt00bxbkbb3Nr8nQaIlQ",
+    authDomain: "order-management-f8f37.firebaseapp.com",
+    projectId: "order-management-f8f37",
+    storageBucket: "order-management-f8f37.firebasestorage.app",
+    messagingSenderId: "678108775157",
+    appId: "1:678108775157:web:d4777357cbe1eea08bbbbc"
+  };
+
+  let app = null;
+  let auth = null;
+  let db = null;
+  let currentUser = null;
+  let isApplyingRemote = false;
+  const pushTimers = {};
+
+  const KEY_TO_DOC = {
+    'work_order_manager_v1': 'workOrder',
+    'cellMixing_config': 'cellMixing',
+    'cellMixing_inputs': 'cellMixing',
+    'MOD_OPS_ORDER_NOTICE_V2': 'productionOrder',
+    'cell_pallet_calculator_v1': 'cellInbound'
+  };
+
+  function setStatus(text, cls) {
+    const el = document.getElementById('fbSyncStatus');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'fb-status-pill' + (cls ? ' ' + cls : '');
+  }
+
+  function updateAuthUI(user) {
+    const loginBtn = document.getElementById('fbLoginBtn');
+    const logoutBtn = document.getElementById('fbLogoutBtn');
+    const syncBtn = document.getElementById('fbSyncNowBtn');
+    const emailEl = document.getElementById('fbUserEmail');
+
+    if (user) {
+      if (loginBtn) loginBtn.classList.add('hidden');
+      if (logoutBtn) logoutBtn.classList.remove('hidden');
+      if (syncBtn) syncBtn.classList.remove('hidden');
+      if (emailEl) {
+        emailEl.textContent = user.email || user.displayName || '로그인됨';
+        emailEl.classList.remove('hidden');
+      }
+    } else {
+      if (loginBtn) loginBtn.classList.remove('hidden');
+      if (logoutBtn) logoutBtn.classList.add('hidden');
+      if (syncBtn) syncBtn.classList.add('hidden');
+      if (emailEl) {
+        emailEl.textContent = '';
+        emailEl.classList.add('hidden');
+      }
+      setStatus('오프라인 (로그인 안 됨)', '');
+    }
+  }
+
+  function buildDocPayload(docId) {
+    if (docId === 'workOrder') {
+      return localStorage.getItem('work_order_manager_v1') || '';
+    }
+    if (docId === 'cellMixing') {
+      return JSON.stringify({
+        config: localStorage.getItem('cellMixing_config') || null,
+        inputs: localStorage.getItem('cellMixing_inputs') || null
+      });
+    }
+    if (docId === 'productionOrder') {
+      return localStorage.getItem('MOD_OPS_ORDER_NOTICE_V2') || '';
+    }
+    if (docId === 'cellInbound') {
+      return localStorage.getItem('cell_pallet_calculator_v1') || '';
+    }
+    return '';
+  }
+
+  function applyDocPayload(docId, payloadStr) {
+    if (!payloadStr) return;
+    isApplyingRemote = true;
+    try {
+      if (docId === 'workOrder') {
+        localStorage.setItem('work_order_manager_v1', payloadStr);
+        if (typeof loadAppState === 'function') loadAppState();
+        if (typeof applyTheme === 'function') applyTheme();
+        if (typeof refreshAllUI === 'function') refreshAllUI();
+      } else if (docId === 'cellMixing') {
+        const parsed = JSON.parse(payloadStr);
+        if (parsed.config !== null && parsed.config !== undefined) {
+          localStorage.setItem('cellMixing_config', parsed.config);
+        }
+        if (parsed.inputs !== null && parsed.inputs !== undefined) {
+          localStorage.setItem('cellMixing_inputs', parsed.inputs);
+        }
+        if (window.CellMixingApp && typeof window.CellMixingApp.init === 'function') {
+          window.CellMixingApp.init();
+        }
+      } else if (docId === 'productionOrder') {
+        localStorage.setItem('MOD_OPS_ORDER_NOTICE_V2', payloadStr);
+      } else if (docId === 'cellInbound') {
+        localStorage.setItem('cell_pallet_calculator_v1', payloadStr);
+        if (window.CellPalletCalculator && typeof window.CellPalletCalculator.restoreFromAutoSave === 'function') {
+          window.CellPalletCalculator.restoreFromAutoSave();
+          if (typeof applyTheme === 'function') applyTheme();
+        }
+      }
+    } catch (e) {
+      console.warn('CloudSync apply error:', docId, e);
+    } finally {
+      isApplyingRemote = false;
+    }
+  }
+
+  async function pushDoc(docId) {
+    if (!db || !currentUser) return;
+    const payload = buildDocPayload(docId);
+    if (!payload) return;
+    setStatus('동기화 중...', 'syncing');
+    try {
+      await db.collection('users').doc(currentUser.uid).collection('appData').doc(docId).set({
+        payload: payload,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedBy: currentUser.email || currentUser.uid
+      });
+      setStatus('클라우드 동기화됨', 'synced');
+    } catch (err) {
+      console.error('Firestore push error:', err);
+      setStatus('동기화 오류 (권한/네트워크 확인)', 'error');
+    }
+  }
+
+  function schedulePush(docId) {
+    if (!currentUser || isApplyingRemote) return;
+    clearTimeout(pushTimers[docId]);
+    setStatus('변경사항 대기 중...', 'syncing');
+    pushTimers[docId] = setTimeout(() => pushDoc(docId), 1500);
+  }
+
+  async function pullAll() {
+    if (!db || !currentUser) return;
+    setStatus('클라우드 불러오는 중...', 'syncing');
+    try {
+      const snap = await db.collection('users').doc(currentUser.uid).collection('appData').get();
+      if (snap.empty) {
+        // 최초 로그인 시 로컬 데이터를 클라우드로 업로드
+        await Promise.all(['workOrder', 'cellMixing', 'productionOrder', 'cellInbound'].map(d => pushDoc(d)));
+        setStatus('클라우드 초기 백업 완료', 'synced');
+        return;
+      }
+      let prodUpdated = false;
+      snap.forEach(doc => {
+        const data = doc.data();
+        if (data && typeof data.payload === 'string') {
+          if (doc.id === 'productionOrder') prodUpdated = true;
+          applyDocPayload(doc.id, data.payload);
+        }
+      });
+      setStatus('클라우드 동기화됨', 'synced');
+      if (prodUpdated && typeof showToast === 'function') {
+        showToast('클라우드 데이터를 불러왔습니다. (생산오더 비고/공지는 새로고침 시 반영)');
+      } else if (typeof showToast === 'function') {
+        showToast('클라우드 데이터 동기화가 완료되었습니다.');
+      }
+    } catch (err) {
+      console.error('Firestore pull error:', err);
+      setStatus('불러오기 오류 (규칙/네트워크 확인)', 'error');
+    }
+  }
+
+  // Intercept localStorage.setItem to auto-sync changes
+  const origSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    origSetItem.apply(this, arguments);
+    if (this === window.localStorage && !isApplyingRemote && KEY_TO_DOC[key]) {
+      schedulePush(KEY_TO_DOC[key]);
+    }
+  };
+
+  function initFirebase() {
+    if (typeof firebase === 'undefined') {
+      setStatus('Firebase SDK 로드 실패 (오프라인)', '');
+      return;
+    }
+    try {
+      app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+      auth = firebase.auth();
+      db = firebase.firestore();
+
+      auth.onAuthStateChanged((user) => {
+        currentUser = user;
+        updateAuthUI(user);
+        if (user) {
+          pullAll();
+        }
+      });
+    } catch (e) {
+      console.error('Firebase init error:', e);
+      setStatus('Firebase 초기화 오류', 'error');
+    }
+  }
+
+  window.CloudSync = {
+    signIn() {
+      if (!auth) {
+        alert('Firebase가 초기화되지 않았습니다. 인터넷 연결을 확인해 주세요.');
+        return;
+      }
+      const provider = new firebase.auth.GoogleAuthProvider();
+      auth.signInWithPopup(provider).catch((err) => {
+        console.error('Google Sign-In error:', err);
+        alert('로그인 실패: ' + (err.message || err.code));
+      });
+    },
+    signOut() {
+      if (!auth) return;
+      auth.signOut();
+    },
+    async syncNow() {
+      if (!currentUser) return;
+      setStatus('전체 동기화 중...', 'syncing');
+      await Promise.all(['workOrder', 'cellMixing', 'productionOrder', 'cellInbound'].map(d => pushDoc(d)));
+      if (typeof showToast === 'function') showToast('모든 데이터가 클라우드에 저장되었습니다.');
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initFirebase);
+  } else {
+    initFirebase();
   }
 })();
 </script>
