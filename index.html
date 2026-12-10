@@ -534,8 +534,9 @@
     .btn-secondary:hover { background-color: var(--bg-subtle); }
 
     .btn-danger {
-      background-color: #dc2626;
-      color: #ffffff;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
       font-weight: 700;
       border-radius: 6px;
       padding: 0 10px;
@@ -545,8 +546,14 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
     }
-    .btn-danger:hover { background-color: #b91c1c; }
+    .btn-danger:hover {
+      background-color: var(--bg-subtle);
+      border-color: #ef4444;
+      color: var(--status-ng);
+    }
 
     .btn-sm {
       height: 29px;
@@ -729,43 +736,45 @@
     }
 
     .wo-sheet {
-      width: 1120px;
-      min-width: 1120px;
+      width: 100%;
+      max-width: 1240px;
       margin: 0 auto;
       background-color: #ffffff !important;
       color: #000000 !important;
-      padding: 18px;
+      padding: 16px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
       font-family: "Malgun Gothic", "맑은 고딕", sans-serif;
+      box-sizing: border-box;
+      overflow-x: auto;
     }
 
     .wo-title-bar {
       display: grid;
-      grid-template-columns: 270px 1fr 160px;
+      grid-template-columns: 240px 1fr 130px;
       align-items: center;
       background-color: #fde9d9 !important;
       color: #000000 !important;
       border: 1px solid #000000;
-      padding: 8px 14px;
+      padding: 8px 12px;
       margin-bottom: 10px;
     }
 
     .wo-title-left {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       color: #000000 !important;
     }
 
     .wo-title-center {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       text-align: center;
       color: #000000 !important;
-      padding: 0 10px;
+      padding: 0 8px;
     }
 
     .wo-title-right {
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 800;
       text-align: right;
       color: #000000 !important;
@@ -773,8 +782,8 @@
 
     .wo-top-grid {
       display: grid;
-      grid-template-columns: 420px 1fr;
-      gap: 10px;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 8px;
       align-items: stretch;
       margin-bottom: 10px;
     }
@@ -790,7 +799,7 @@
       border-collapse: collapse;
       background-color: #ffffff !important;
       color: #000000 !important;
-      font-size: 11.5px;
+      font-size: 10.5px;
     }
 
     .wo-table th {
@@ -798,7 +807,7 @@
       color: #000000 !important;
       font-weight: 700;
       border: 1px solid #000000;
-      padding: 5px 6px;
+      padding: 4px 4px;
       text-align: center;
     }
 
@@ -806,27 +815,31 @@
       background-color: #ffffff !important;
       color: #000000 !important;
       border: 1px solid #000000;
-      padding: 4px 6px;
+      padding: 3.5px 4px;
       text-align: center;
     }
 
-    .wo-power-low {
-      border-right: none !important;
-      text-align: right !important;
-      padding-right: 4px !important;
+    .wo-sheet .wo-table tbody tr.wo-bom-row td,
+    .wo-sheet .wo-table tbody tr.wo-bom-row:hover td,
+    .data-table .wo-sheet .wo-table tbody tr.wo-bom-row td,
+    .data-table .wo-sheet .wo-table tbody tr.wo-bom-row:hover td,
+    .data-table tr.history-accordion-row:hover .wo-sheet .wo-table tbody tr.wo-bom-row td {
+      background-color: #ffffcc !important;
+      color: #000000 !important;
     }
-    .wo-power-tilde {
-      border-left: none !important;
-      border-right: none !important;
-      text-align: center !important;
-      width: 18px;
-      padding-left: 0 !important;
-      padding-right: 0 !important;
+
+    .wo-sheet .wo-table tbody td.wo-plan2-cell,
+    .wo-sheet .wo-table tbody tr:hover td.wo-plan2-cell,
+    .data-table .wo-sheet .wo-table tbody td.wo-plan2-cell,
+    .data-table .wo-sheet .wo-table tbody tr:hover td.wo-plan2-cell,
+    .data-table tr.history-accordion-row:hover .wo-sheet .wo-table tbody td.wo-plan2-cell {
+      background-color: #fde9d9 !important;
+      color: #000000 !important;
     }
-    .wo-power-high {
-      border-left: none !important;
-      text-align: left !important;
-      padding-left: 4px !important;
+
+    .wo-sheet .wo-table th,
+    .wo-sheet .wo-table td {
+      white-space: nowrap;
     }
 
     .wo-desc-box {
@@ -2934,7 +2947,10 @@
                 <label style="display:block; font-size:12px; font-weight:700; color:var(--text-secondary); margin-bottom:4px;">작성일</label>
                 <input id="createDateInput" type="date" style="width:100%; height:35px; padding:0 6px;" />
               </div>
-              <button type="button" class="btn-primary" onclick="generateWorkOrderPreview()">미리보기 생성</button>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" class="btn-primary" onclick="generateWorkOrderPreview()">미리보기 생성</button>
+                <button type="button" class="btn-secondary" onclick="resetWorkOrderCreateForm()">초기화</button>
+              </div>
             </div>
           </div>
 
@@ -3080,10 +3096,10 @@
             </div>
 
             <div class="info-banner">
-              BOM 엑셀의 A~G열(<strong>Component, Quantity, Unit, Component group, 세부 구분, Component description, 복수</strong>)을 붙여넣으세요.<br />
-              ※ Component group이 빈칸이면 바로 위 행의 그룹명을 자동 상속하며, 중복 자재 코드와 원본 행 순서를 그대로 유지합니다.
+              BOM 엑셀의 A~F열(<strong>자재명, 순서, BOM, SAP Code, SAP 자재명, 단위</strong>)을 붙여넣으세요.<br />
+              ※ 중복 자재명과 원본 공정 순서(10, 20, 30...)를 그대로 유지하여 등록합니다.
             </div>
-            <textarea id="bomPasteArea" rows="5" style="width:100%; padding:10px;" placeholder="BOM 엑셀의 A~G열을 복사하여 이곳에 붙여넣으세요..."></textarea>
+            <textarea id="bomPasteArea" rows="5" style="width:100%; padding:10px;" placeholder="BOM 엑셀의 A~F열(자재명, 순서, BOM, SAP Code, SAP 자재명, 단위)을 복사하여 이곳에 붙여넣으세요..."></textarea>
           </div>
 
           <div class="panel section-card">
@@ -3115,14 +3131,12 @@
                   <thead>
                     <tr>
                       <th>번호</th>
-                      <th>Component</th>
-                      <th>Quantity</th>
-                      <th>Unit</th>
-                      <th>Component group</th>
-                      <th>세부 구분</th>
-                      <th>작업지시서 자재명</th>
-                      <th>Component description</th>
-                      <th>복수</th>
+                      <th>자재명</th>
+                      <th>순서</th>
+                      <th>BOM</th>
+                      <th>SAP Code</th>
+                      <th>SAP 자재명</th>
+                      <th>단위</th>
                     </tr>
                   </thead>
                   <tbody id="bomDetailTableBody"></tbody>
@@ -5706,8 +5720,9 @@
     <div class="modal-box">
       <h3 id="confirmModalTitle" style="font-size:15px; font-weight:800;">확인</h3>
       <div id="confirmModalMessage" style="font-size:13px; color:var(--text-secondary); line-height:1.5;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px; flex-wrap:wrap;">
         <button type="button" class="btn-secondary btn-sm" onclick="closeConfirmModal()">취소</button>
+        <button type="button" id="confirmModalExtraBtn" class="btn-success btn-sm hidden">추가 생성</button>
         <button type="button" id="confirmModalOkBtn" class="btn-primary btn-sm">확인</button>
       </div>
     </div>
@@ -5793,20 +5808,46 @@
     }
 
     let confirmActionCallback = null;
-    function openConfirmModal(title, message, onConfirm) {
+    function openConfirmModal(title, message, onConfirm, options = {}) {
       document.getElementById('confirmModalTitle').textContent = title;
       document.getElementById('confirmModalMessage').innerHTML = message;
       confirmActionCallback = onConfirm;
-      document.getElementById('confirmModalOkBtn').onclick = () => {
+
+      const okBtn = document.getElementById('confirmModalOkBtn');
+      const extraBtn = document.getElementById('confirmModalExtraBtn');
+
+      okBtn.textContent = options.okText || '확인';
+      okBtn.onclick = () => {
         const fn = confirmActionCallback;
         closeConfirmModal();
         if (fn) fn();
       };
+
+      if (extraBtn) {
+        if (options.onExtra) {
+          extraBtn.textContent = options.extraText || '추가 생성';
+          extraBtn.classList.remove('hidden');
+          extraBtn.onclick = () => {
+            const extraFn = options.onExtra;
+            closeConfirmModal();
+            if (extraFn) extraFn();
+          };
+        } else {
+          extraBtn.classList.add('hidden');
+          extraBtn.onclick = null;
+        }
+      }
+
       document.getElementById('confirmModalOverlay').classList.remove('hidden');
     }
 
     function closeConfirmModal() {
       document.getElementById('confirmModalOverlay').classList.add('hidden');
+      const extraBtn = document.getElementById('confirmModalExtraBtn');
+      if (extraBtn) {
+        extraBtn.classList.add('hidden');
+        extraBtn.onclick = null;
+      }
       confirmActionCallback = null;
     }
 
@@ -6364,67 +6405,36 @@
       }
 
       const items = [];
-      let lastGroup = '';
+      let lastMatName = '';
 
-      const mesHead = rows[0] || [];
-      const isMesFormat =
-        String(mesHead[1] || '').trim() === '순서' &&
-        /sap/i.test(String(mesHead[3] || '')) &&
-        String(mesHead[5] || '').trim() === '단위';
-
-      if (isMesFormat) {
-        for (let i = 1; i < rows.length; i++) {
-          const r = rows[i];
-          const name = String(r[2] || '').trim();
-          const code = String(r[3] || '').trim();
-          const sapName = String(r[4] || '').trim();
-          const unitMes = String(r[5] || '').trim();
-          if (!name && !code && !sapName) continue;
-          items.push({
-            component: code,
-            quantity: null,
-            quantityRaw: '',
-            unit: unitMes,
-            group: name,
-            subType: '',
-            displayName: name,
-            description: sapName,
-            alternative: ''
-          });
-        }
-      }
-
-      for (let i = 0; !isMesFormat && i < rows.length; i++) {
+      for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
-        const comp = String(r[0] || '').trim();
-        const qtyRaw = String(r[1] || '').trim();
-        const unit = String(r[2] || '').trim();
-        const groupRaw = String(r[3] || '').trim();
-        const subType = String(r[4] || '').trim();
-        const desc = String(r[5] || '').trim();
-        const alt = String(r[6] || '').trim();
+        const col0 = String(r[0] || '').trim();
+        const col1 = String(r[1] || '').trim();
+        const col2 = String(r[2] || '').trim();
+        const col3 = String(r[3] || '').trim();
+        const col4 = String(r[4] || '').trim();
+        const col5 = String(r[5] || '').trim();
 
-        const firstLower = comp.toLowerCase();
-        if (firstLower === 'bom' || firstLower === 'component') continue;
-        if (!comp && !groupRaw && !desc) continue;
+        // 제목 행 스킵 (자재명 | 순서 | BOM | SAP Code | SAP 자재명 | 단위)
+        if ((col0 === '자재명' && col1 === '순서') || /sap/i.test(col3)) continue;
+        if (!col0 && !col1 && !col2 && !col3 && !col4) continue;
 
-        if (groupRaw) {
-          lastGroup = groupRaw;
-        }
-        const effectiveGroup = groupRaw || lastGroup;
-        const displayName = effectiveGroup + (subType ? ' ' + subType : '');
-        const qtyNum = parseNumberClean(qtyRaw);
+        if (col0) lastMatName = col0;
+        const matName = col0 || lastMatName;
+        const seqNum = parseNumberClean(col1);
 
         items.push({
-          component: comp,
-          quantity: isFinite(qtyNum) ? qtyNum : null,
-          quantityRaw: qtyRaw,
-          unit,
-          group: effectiveGroup,
-          subType,
-          displayName,
-          description: desc,
-          alternative: alt
+          materialName: matName,
+          seq: isFinite(seqNum) ? seqNum : col1,
+          bomSpec: col2,
+          sapCode: col3,
+          sapName: col4,
+          unit: col5,
+          // 하위 호환용 필드
+          displayName: matName,
+          component: col3,
+          description: col4
         });
       }
 
@@ -6475,6 +6485,7 @@
             <td class="text-center">${escapeHtml(b.updatedAt || '-')}</td>
             <td class="text-center">
               <button type="button" class="btn-secondary btn-sm" onclick="viewBomDetail('${escapeHtml(b.bomNo)}')">상세 보기</button>
+              <button type="button" class="btn-primary btn-sm" onclick="editBom('${escapeHtml(b.bomNo)}')">수정</button>
               <button type="button" class="btn-danger" onclick="deleteBom('${escapeHtml(b.bomNo)}')">삭제</button>
             </td>
           </tr>
@@ -6482,24 +6493,49 @@
       }).join('');
     }
 
+    function editBom(bomNo) {
+      const b = appState.boms[bomNo];
+      if (!b) return;
+      document.getElementById('bomModelCodeInput').value = b.modelCode || '';
+      document.getElementById('bomNumberInput').value = b.bomNo || '';
+      const lines = (b.items || []).map((it, idx) => {
+        const matName = it.materialName ?? it.displayName ?? '';
+        const seqVal = it.seq ?? ((idx + 1) * 10);
+        const bomSpec = it.bomSpec ?? '';
+        const sapCode = it.sapCode ?? it.component ?? '';
+        const sapName = it.sapName ?? it.description ?? '';
+        const unit = it.unit ?? '';
+        return [matName, seqVal, bomSpec, sapCode, sapName, unit].join('\t');
+      });
+      document.getElementById('bomPasteArea').value = lines.join('\n');
+      document.getElementById('view-boms').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast(`BOM ${bomNo} 내용을 입력창에 불러왔습니다. 수정 후 'BOM 등록 실행'을 눌러주세요.`);
+    }
+
     function viewBomDetail(bomNo) {
       const b = appState.boms[bomNo];
       if (!b) return;
       document.getElementById('bomDetailTitle').textContent = `BOM 상세 내역 — BOM 번호: ${b.bomNo} / 모델 코드: ${b.modelCode}`;
       const tbody = document.getElementById('bomDetailTableBody');
-      tbody.innerHTML = b.items.map((it, idx) => `
-        <tr>
-          <td class="text-center">${idx + 1}</td>
-          <td class="text-center">${escapeHtml(it.component)}</td>
-          <td class="text-right">${it.quantity !== null ? formatNumberTrim3(it.quantity) : escapeHtml(it.quantityRaw)}</td>
-          <td class="text-center">${escapeHtml(it.unit)}</td>
-          <td class="text-left">${escapeHtml(it.group)}</td>
-          <td class="text-center">${escapeHtml(it.subType || '-')}</td>
-          <td class="text-left" style="font-weight:700;">${escapeHtml(it.displayName)}</td>
-          <td class="text-left">${escapeHtml(it.description)}</td>
-          <td class="text-center">${escapeHtml(it.alternative || '-')}</td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = b.items.map((it, idx) => {
+        const matName = it.materialName ?? it.displayName ?? '';
+        const seqVal = it.seq ?? ((idx + 1) * 10);
+        const bomSpec = it.bomSpec ?? '';
+        const sapCode = it.sapCode ?? it.component ?? '';
+        const sapName = it.sapName ?? it.description ?? '';
+        const unit = it.unit ?? '';
+        return `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td class="text-center" style="font-weight:700;">${escapeHtml(matName)}</td>
+            <td class="text-center">${escapeHtml(String(seqVal))}</td>
+            <td class="text-left">${escapeHtml(bomSpec)}</td>
+            <td class="text-center">${escapeHtml(sapCode)}</td>
+            <td class="text-left">${escapeHtml(sapName)}</td>
+            <td class="text-center">${escapeHtml(unit)}</td>
+          </tr>
+        `;
+      }).join('');
       document.getElementById('bomDetailPanel').classList.remove('hidden');
     }
 
@@ -7061,7 +7097,7 @@
       const o = snap.order;
 
       const pRows = snap.powerRows;
-      const powerRowCount = Math.max(6, pRows.length);
+      const powerRowCount = Math.max(5, pRows.length);
       let powerHtml = '';
       for (let i = 0; i < powerRowCount; i++) {
         const pr = pRows[i];
@@ -7069,26 +7105,32 @@
           powerHtml += `
             <tr>
               <td>${escapeHtml(pr.grade)}</td>
-              <td class="wo-power-low">${pr.low.toFixed(2)}</td>
-              <td class="wo-power-tilde">~</td>
-              <td class="wo-power-high">${pr.high.toFixed(2)}</td>
               <td>${escapeHtml(pr.ratio)}%</td>
+              <td>${pr.low.toFixed(2)}</td>
+              <td>${pr.high.toFixed(2)}</td>
             </tr>
           `;
         } else {
-          powerHtml += `<tr><td>&nbsp;</td><td class="wo-power-low"></td><td class="wo-power-tilde"></td><td class="wo-power-high"></td><td></td></tr>`;
+          powerHtml += `<tr><td>&nbsp;</td><td></td><td></td><td></td></tr>`;
         }
       }
 
       const bomItems = snap.bom.items || [];
-      const bomHtml = bomItems.map(it => {
+      const bomHtml = bomItems.map((it, idx) => {
+        const matName = it.materialName ?? it.displayName ?? '';
+        const seqVal = it.seq ?? ((idx + 1) * 10);
+        const bomSpec = it.bomSpec ?? '';
+        const sapCode = it.sapCode ?? it.component ?? '';
+        const sapName = it.sapName ?? it.description ?? '';
+        const unit = it.unit ?? '';
         return `
-          <tr>
-            <td class="text-left">${escapeHtml(it.displayName)}</td>
-            <td class="text-center">${escapeHtml(it.component)}</td>
-            <td class="text-right">${it.quantity !== null ? formatIntComma(it.quantity) : escapeHtml(it.quantityRaw)}</td>
-            <td class="text-center">${escapeHtml(it.unit)}</td>
-            <td class="text-left">${escapeHtml(it.description)}</td>
+          <tr class="wo-bom-row">
+            <td class="text-center">${escapeHtml(matName)}</td>
+            <td class="text-center">${escapeHtml(String(seqVal))}</td>
+            <td class="text-left">${escapeHtml(bomSpec)}</td>
+            <td class="text-center">${escapeHtml(sapCode)}</td>
+            <td class="text-left">${escapeHtml(sapName)}</td>
+            <td class="text-center">${escapeHtml(unit)}</td>
           </tr>
         `;
       }).join('');
@@ -7113,10 +7155,12 @@
             <td>${escapeHtml(c.mixing)}</td>
             <td class="text-right">${formatIntComma(c.quantity)}</td>
             <td class="text-right">${formatIntComma(c.displayPlan1)}</td>
-            ${idx === 0 ? `<td rowspan="${cRows.length}" style="font-size:13px; font-weight:800;">${formatIntComma(snap.displayPlan2)}</td>` : ''}
+            ${idx === 0 ? `<td rowspan="${cRows.length}" class="wo-plan2-cell" style="font-size:13px; font-weight:800;">${formatIntComma(snap.displayPlan2)}</td>` : ''}
           </tr>
         `).join('');
       }
+
+      const deptAuthorStr = `${snap.dept || '모듈생산팀'} / ${snap.author || '-'}`;
 
       mount.innerHTML = `
         <div class="wo-title-bar">
@@ -7130,16 +7174,14 @@
             <table class="wo-table">
               <thead>
                 <tr>
-                  <th style="width:33.3%;">소속</th>
-                  <th style="width:33.3%;">작성자</th>
-                  <th style="width:33.4%;">작성일</th>
+                  <th style="width:50%;">작성일</th>
+                  <th style="width:50%;">소속 / 작성자</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>${escapeHtml(snap.dept)}</td>
-                  <td>${escapeHtml(snap.author || '-')}</td>
                   <td>${escapeHtml(snap.writeDate)}</td>
+                  <td>${escapeHtml(deptAuthorStr)}</td>
                 </tr>
               </tbody>
             </table>
@@ -7147,16 +7189,14 @@
             <table class="wo-table">
               <thead>
                 <tr>
-                  <th style="width:33.3%;">생산오더</th>
-                  <th style="width:33.3%;">BOM 번호</th>
-                  <th style="width:33.4%;">작업장</th>
+                  <th style="width:50%;">작업장</th>
+                  <th style="width:50%;">생산오더</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>${escapeHtml(o.orderNo)}</td>
-                  <td>${escapeHtml(snap.bom.bomNo)}</td>
                   <td>${escapeHtml(o.workplace)}</td>
+                  <td>${escapeHtml(o.orderNo)}</td>
                 </tr>
               </tbody>
             </table>
@@ -7164,13 +7204,26 @@
             <table class="wo-table">
               <thead>
                 <tr>
-                  <th style="width:35%;">모델코드</th>
-                  <th style="width:65%;">모델명</th>
+                  <th style="width:50%;">모델코드</th>
+                  <th style="width:50%;">BOM 번호</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>${escapeHtml(o.materialCode)}</td>
+                  <td>${escapeHtml(snap.bom.bomNo)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <table class="wo-table">
+              <thead>
+                <tr>
+                  <th>모델명</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
                   <td>${escapeHtml(o.materialDesc)}</td>
                 </tr>
               </tbody>
@@ -7179,9 +7232,9 @@
             <table class="wo-table">
               <thead>
                 <tr>
-                  <th style="width:22%;">출력 (W)</th>
-                  <th colspan="3" style="width:56%;">출력 범위</th>
-                  <th style="width:22%;">비율</th>
+                  <th style="width:25%;">출력 (W)</th>
+                  <th style="width:25%;">비율</th>
+                  <th colspan="2" style="width:50%;">출력 범위</th>
                 </tr>
               </thead>
               <tbody>
@@ -7197,11 +7250,12 @@
             <table class="wo-table">
               <thead>
                 <tr>
-                  <th style="width:25%;">자재명</th>
-                  <th style="width:15%;">SAP Code</th>
-                  <th style="width:13%;">Quantity</th>
-                  <th style="width:8%;">Unit</th>
-                  <th style="width:39%;">SAP 자재명</th>
+                  <th>자재명</th>
+                  <th>순서</th>
+                  <th>BOM</th>
+                  <th>SAP Code</th>
+                  <th>SAP 자재명</th>
+                  <th>단위</th>
                 </tr>
               </thead>
               <tbody>
@@ -7238,6 +7292,29 @@
       `;
     }
 
+    function resetWorkOrderCreateForm() {
+      const orderSel = document.getElementById('createOrderSelect');
+      const powerSel = document.getElementById('createPowerSelect');
+      const deptInput = document.getElementById('createDeptInput');
+      const authorInput = document.getElementById('createAuthorInput');
+      const dateInput = document.getElementById('createDateInput');
+
+      if (orderSel) orderSel.value = '';
+      if (powerSel) powerSel.value = '';
+      if (deptInput) deptInput.value = '모듈생산팀';
+      if (authorInput) authorInput.value = '임현수';
+      if (dateInput) dateInput.value = getTodayISO();
+
+      currentPreviewSnapshot = null;
+      editingHistoryId = null;
+      document.getElementById('editingHistoryBadge').classList.add('hidden');
+      document.getElementById('btnSaveHistory').textContent = '이력에 저장';
+      document.getElementById('woPreviewArea').classList.add('hidden');
+      document.getElementById('woSheetMount').innerHTML = '';
+
+      showToast('작업지시서 생성 화면이 초기화되었습니다.');
+    }
+
     function saveCurrentWorkOrderToHistory() {
       if (!currentPreviewSnapshot) return;
 
@@ -7261,20 +7338,50 @@
         }
       }
 
-      const newId = 'wo_' + Date.now();
-      appState.history.unshift({
-        id: newId,
-        savedAt: nowStr,
-        updatedLogs: [],
-        snapshot: snapshotCopy
-      });
-      editingHistoryId = newId;
-      document.getElementById('editingHistoryBadge').classList.remove('hidden');
-      document.getElementById('btnSaveHistory').textContent = '수정 내용 저장';
+      const insertNewHistoryItem = () => {
+        const newId = 'wo_' + Date.now();
+        appState.history.unshift({
+          id: newId,
+          savedAt: nowStr,
+          updatedLogs: [],
+          snapshot: snapshotCopy
+        });
+        editingHistoryId = newId;
+        document.getElementById('editingHistoryBadge').classList.remove('hidden');
+        document.getElementById('btnSaveHistory').textContent = '수정 내용 저장';
 
-      saveAppState();
-      refreshAllUI();
-      showToast('작업지시서가 LIST에 저장되었습니다.');
+        saveAppState();
+        refreshAllUI();
+        showToast('작업지시서가 LIST에 추가 저장되었습니다.');
+      };
+
+      const targetOrderNo = String(snapshotCopy.order?.orderNo || '').trim();
+      const dupIdx = appState.history.findIndex(h => String(h.snapshot?.order?.orderNo || '').trim() === targetOrderNo);
+      if (dupIdx >= 0) {
+        const existingItem = appState.history[dupIdx];
+        openConfirmModal(
+          '⚠️ 중복 오더번호 오류 확인',
+          `오류: 작업지시서 목록에 이미 동일한 오더번호 <strong>[${escapeHtml(targetOrderNo)}]</strong>로 생성된 작업지시서(저장일시: ${escapeHtml(existingItem.savedAt)})가 존재합니다.<br/><br/>기존 항목에 <strong>덮어씌우기</strong> 하시겠습니까, 아니면 별도 항목으로 <strong>추가 생성</strong> 하시겠습니까?`,
+          () => {
+            appState.history[dupIdx].snapshot = snapshotCopy;
+            appState.history[dupIdx].updatedLogs.push(nowStr);
+            editingHistoryId = existingItem.id;
+            document.getElementById('editingHistoryBadge').classList.remove('hidden');
+            document.getElementById('btnSaveHistory').textContent = '수정 내용 저장';
+            saveAppState();
+            refreshAllUI();
+            showToast(`기존 오더번호 [${targetOrderNo}] 작업지시서에 덮어씌웠습니다.`);
+          },
+          {
+            okText: '덮어씌우기',
+            extraText: '추가 생성',
+            onExtra: insertNewHistoryItem
+          }
+        );
+        return;
+      }
+
+      insertNewHistoryItem();
     }
 
     let viewedHistoryId = null;
@@ -7404,8 +7511,7 @@
             <td class="text-center">${escapeHtml(modText)}</td>
             <td class="text-center">
               <div style="display:inline-flex; gap:5px; align-items:center;">
-                <button type="button" class="btn-secondary btn-sm" onclick="openHistoryInline('${escapeHtml(h.id)}', false)">열기</button>
-                <button type="button" class="btn-primary btn-sm" onclick="openHistoryInline('${escapeHtml(h.id)}', true)">수정</button>
+                <button type="button" class="btn-secondary btn-sm history-toggle-btn" onclick="openHistoryInline('${escapeHtml(h.id)}', false)">${isExpanded ? '닫기' : '열기'}</button>
                 <button type="button" class="btn-danger" onclick="deleteHistoryItem('${escapeHtml(h.id)}')">삭제</button>
               </div>
             </td>
@@ -7442,7 +7548,10 @@
       if (existingAcc) existingAcc.remove();
 
       tbody.querySelectorAll('tr.history-data-row').forEach(tr => {
-        tr.classList.toggle('row-expanded', tr.getAttribute('data-history-id') === id);
+        const active = tr.getAttribute('data-history-id') === id;
+        tr.classList.toggle('row-expanded', active);
+        const toggleBtn = tr.querySelector('.history-toggle-btn');
+        if (toggleBtn) toggleBtn.textContent = active ? '닫기' : '열기';
       });
 
       const targetRow = tbody.querySelector(`tr.history-data-row[data-history-id="${id}"]`);
@@ -7517,11 +7626,11 @@
       }
     }
 
-    function openHistoryInline(id, isEditMode) {
+    function openHistoryInline(id, isEditMode = false) {
       const item = appState.history.find(h => h.id === id);
       if (!item) return;
 
-      if (viewedHistoryId === id && viewedHistoryEditMode === isEditMode) {
+      if (viewedHistoryId === id) {
         closeHistoryPreview();
         return;
       }
@@ -7655,7 +7764,11 @@
       const accRow = tbody ? tbody.querySelector('tr.history-accordion-row') : null;
 
       if (tbody) {
-        tbody.querySelectorAll('tr.history-data-row').forEach(tr => tr.classList.remove('row-expanded'));
+        tbody.querySelectorAll('tr.history-data-row').forEach(tr => {
+          tr.classList.remove('row-expanded');
+          const toggleBtn = tr.querySelector('.history-toggle-btn');
+          if (toggleBtn) toggleBtn.textContent = '열기';
+        });
       }
 
       if (panel && accRow) {
@@ -7726,7 +7839,8 @@
       const o = snap.order;
 
       const bomItems = snap.bom.items || [];
-      const bomEndRow = Math.max(37, 3 + bomItems.length);
+      const powerExtraStart = Math.max(16, 11 + snap.powerRows.length);
+      const bomEndRow = Math.max(39, 3 + bomItems.length, powerExtraStart);
       const cellTitleRow = bomEndRow + 1;
       const cellHeaderRow = cellTitleRow + 1;
       const cellStartRow = cellHeaderRow + 1;
@@ -7745,76 +7859,96 @@
         }
       }
 
+      // 1행: 제목 바 (A1:C1 작업장, D1:M1 비고, N1 =C5 수식)
       for (let c = 1; c <= 14; c++) setCell(1, c, 's', '', 2);
       setCell(1, 1, 's', `${o.workplace} Line 작업지시서 (Module)`, 1);
-      setCell(1, 4, 's', o.remark || '', 2);
-      setCell(1, 14, 's', o.orderNo, 2);
+      setCell(1, 4, 's', o.remark || '', 16);
+      setCell(1, 14, 'f', o.orderNo, 13, 'C5');
 
-      setCell(2, 1, 's', '소속', 3); setCell(2, 2, 's', '', 3);
-      setCell(2, 3, 's', '작성자', 3); setCell(2, 4, 's', '', 3);
-      setCell(2, 5, 's', '작성일', 3); setCell(2, 6, 's', '', 3);
-      setCell(3, 1, 's', snap.dept, 4);
-      setCell(3, 3, 's', snap.author || '-', 4);
-      setCell(3, 5, 's', snap.writeDate, 4);
+      // 2~3행: 작성일 (A2:B2) | 소속 / 작성자 (C2:D2)
+      setCell(2, 1, 's', '작성일', 3); setCell(2, 2, 's', '', 3);
+      setCell(2, 3, 's', '소속 / 작성자', 3); setCell(2, 4, 's', '', 3);
+      setCell(3, 1, 's', snap.writeDate, 4);
+      setCell(3, 3, 's', `${snap.dept || '모듈생산팀'} / ${snap.author || '-'}`, 4);
 
-      setCell(4, 1, 's', '생산오더', 3); setCell(4, 2, 's', '', 3);
-      setCell(4, 3, 's', 'BOM 번호', 3); setCell(4, 4, 's', '', 3);
-      setCell(4, 5, 's', '작업장', 3); setCell(4, 6, 's', '', 3);
-      setCell(5, 1, 's', o.orderNo, 4);
-      setCell(5, 3, 's', snap.bom.bomNo, 4);
-      setCell(5, 5, 's', o.workplace, 4);
+      // 4~5행: 작업장 (A4:B4) | 생산오더 (C4:D4)
+      setCell(4, 1, 's', '작업장', 3); setCell(4, 2, 's', '', 3);
+      setCell(4, 3, 's', '생산오더', 3); setCell(4, 4, 's', '', 3);
+      setCell(5, 1, 's', o.workplace, 4);
+      setCell(5, 3, 's', o.orderNo, 4);
 
+      // 6~7행: 모델코드 (A6:B6) | BOM 번호 (C6:D6)
       setCell(6, 1, 's', '모델코드', 3); setCell(6, 2, 's', '', 3);
-      setCell(6, 3, 's', '모델명', 3); setCell(6, 4, 's', '', 3); setCell(6, 5, 's', '', 3); setCell(6, 6, 's', '', 3);
+      setCell(6, 3, 's', 'BOM 번호', 3); setCell(6, 4, 's', '', 3);
       setCell(7, 1, 's', o.materialCode, 4);
-      setCell(7, 3, 's', o.materialDesc, 4);
+      setCell(7, 3, 's', snap.bom.bomNo, 4);
 
-      setCell(8, 1, 's', '출력 (W)', 3); setCell(8, 2, 's', '', 3);
-      setCell(8, 3, 's', '출력 범위', 3); setCell(8, 4, 's', '', 3); setCell(8, 5, 's', '', 3);
-      setCell(8, 6, 's', '비율', 3);
+      // 8~9행: 모델명 (A8:D8 헤더, A9:D9 값)
+      for (let c = 1; c <= 4; c++) setCell(8, c, 's', '', 3);
+      setCell(8, 1, 's', '모델명', 3);
+      setCell(9, 1, 's', o.materialDesc, 4);
 
-      for (let r = 9; r <= 14; r++) {
+      // 10행: 출력 (W) | 비율 | 출력 범위 (C10:D10)
+      setCell(10, 1, 's', '출력 (W)', 3);
+      setCell(10, 2, 's', '비율', 3);
+      setCell(10, 3, 's', '출력 범위', 3);
+      setCell(10, 4, 's', '', 3);
+
+      for (let r = 11; r < powerExtraStart; r++) {
         setCell(r, 1, 's', '', 4);
         setCell(r, 2, 's', '', 4);
         setCell(r, 3, 's', '', 7);
-        setCell(r, 4, 's', '', 8);
-        setCell(r, 5, 's', '', 9);
-        setCell(r, 6, 's', '', 4);
+        setCell(r, 4, 's', '', 7);
       }
 
       snap.powerRows.forEach((pr, idx) => {
-        const r = 9 + idx;
+        const r = 11 + idx;
         setCell(r, 1, 'n', pr.grade, 4);
+        setCell(r, 2, 'n', pr.ratio / 100, 10);
         setCell(r, 3, 'n', pr.low, 7);
-        setCell(r, 4, 's', '~', 8);
-        setCell(r, 5, 'n', pr.high, 9);
-        setCell(r, 6, 'n', pr.ratio / 100, 10);
+        setCell(r, 4, 'n', pr.high, 7);
       });
 
-      setCell(15, 1, 's', o.remark || '', 4);
+      // 하단 비고란 (A16:D41 병합)
+      setCell(powerExtraStart, 1, 's', o.remark || '', 4);
 
-      for (let c = 7; c <= 14; c++) setCell(2, c, 's', '', 3);
-      setCell(2, 7, 's', '주요 자재 품목', 3);
+      // 우측 주요 자재 품목 (E2:N2 배너, 3행 헤더)
+      for (let c = 5; c <= 14; c++) setCell(2, c, 's', '', 3);
+      setCell(2, 5, 's', '주요 자재 품목', 3);
 
-      setCell(3, 7, 's', '자재명', 3); setCell(3, 8, 's', '', 3);
-      setCell(3, 9, 's', 'SAP Code', 3);
-      setCell(3, 10, 's', 'Quantity', 3);
-      setCell(3, 11, 's', 'Unit', 3);
-      setCell(3, 12, 's', 'SAP 자재명', 3); setCell(3, 13, 's', '', 3); setCell(3, 14, 's', '', 3);
+      setCell(3, 5, 's', '자재명', 3);
+      setCell(3, 6, 's', '순서', 3);
+      setCell(3, 7, 's', 'BOM', 3); setCell(3, 8, 's', '', 3); setCell(3, 9, 's', '', 3);
+      setCell(3, 10, 's', 'SAP Code', 3);
+      setCell(3, 11, 's', 'SAP 자재명', 3); setCell(3, 12, 's', '', 3); setCell(3, 13, 's', '', 3);
+      setCell(3, 14, 's', '단위', 3);
 
       bomItems.forEach((it, idx) => {
         const r = 4 + idx;
-        setCell(r, 7, 's', it.displayName, 5);
-        setCell(r, 9, 's', it.component, 4);
-        if (it.quantity !== null && isFinite(it.quantity)) {
-          setCell(r, 10, 'n', it.quantity, 6);
+        const matName = it.materialName ?? it.displayName ?? '';
+        const seqVal = it.seq ?? ((idx + 1) * 10);
+        const bomSpec = it.bomSpec ?? '';
+        const sapCode = it.sapCode ?? it.component ?? '';
+        const sapName = it.sapName ?? it.description ?? '';
+        const unit = it.unit ?? '';
+
+        setCell(r, 5, 's', matName, 14);
+        if (typeof seqVal === 'number' && isFinite(seqVal)) {
+          setCell(r, 6, 'n', seqVal, 14);
         } else {
-          setCell(r, 10, 's', it.quantityRaw, 6);
+          setCell(r, 6, 's', String(seqVal), 14);
         }
-        setCell(r, 11, 's', it.unit, 4);
-        setCell(r, 12, 's', it.description, 5);
+        setCell(r, 7, 's', bomSpec, 15);
+        setCell(r, 8, 's', '', 15);
+        setCell(r, 9, 's', '', 15);
+        setCell(r, 10, 's', sapCode, 14);
+        setCell(r, 11, 's', sapName, 15);
+        setCell(r, 12, 's', '', 15);
+        setCell(r, 13, 's', '', 15);
+        setCell(r, 14, 's', unit, 14);
       });
 
+      // 하단 셀 투입 계획
       for (let c = 1; c <= 14; c++) setCell(cellTitleRow, c, 's', '', 3);
       setCell(cellTitleRow, 1, 's', '셀 투입 계획', 3);
 
@@ -7828,7 +7962,12 @@
       if (cellRows.length > 0) {
         cellRows.forEach((c, idx) => {
           const r = cellStartRow + idx;
-          setCell(r, 1, 's', c.sequence, 4);
+          const seqNumVal = Number(c.sequence);
+          if (String(c.sequence ?? '').trim() !== '' && isFinite(seqNumVal)) {
+            setCell(r, 1, 'n', seqNumVal, 4);
+          } else {
+            setCell(r, 1, 's', c.sequence, 4);
+          }
           setCell(r, 2, 's', c.startDate, 4);
           setCell(r, 3, 's', c.startHour, 4);
           setCell(r, 4, 's', c.endDate, 4);
@@ -7855,26 +7994,24 @@
 
       const merges = [
         'A1:C1', 'D1:M1',
-        'A2:B2', 'C2:D2', 'E2:F2',
-        'A3:B3', 'C3:D3', 'E3:F3',
-        'A4:B4', 'C4:D4', 'E4:F4',
-        'A5:B5', 'C5:D5', 'E5:F5',
-        'A6:B6', 'C6:F6',
-        'A7:B7', 'C7:F7',
-        'A8:B8', 'C8:E8',
-        `A15:F${bomEndRow}`,
-        'G2:N2', 'G3:H3', 'L3:N3',
+        'A2:B2', 'C2:D2',
+        'A3:B3', 'C3:D3',
+        'A4:B4', 'C4:D4',
+        'A5:B5', 'C5:D5',
+        'A6:B6', 'C6:D6',
+        'A7:B7', 'C7:D7',
+        'A8:D8', 'A9:D9',
+        'C10:D10',
+        `A${powerExtraStart}:D${bomEndRow}`,
+        'E2:N2', 'G3:I3', 'K3:M3',
         `A${cellTitleRow}:N${cellTitleRow}`,
         `B${cellHeaderRow}:C${cellHeaderRow}`,
         `D${cellHeaderRow}:E${cellHeaderRow}`
       ];
 
-      for (let r = 9; r <= 14; r++) {
-        merges.push(`A${r}:B${r}`);
-      }
       for (let r = 4; r <= bomEndRow; r++) {
-        merges.push(`G${r}:H${r}`);
-        merges.push(`L${r}:N${r}`);
+        merges.push(`G${r}:I${r}`);
+        merges.push(`K${r}:M${r}`);
       }
       if (cellEndRow > cellStartRow) {
         merges.push(`N${cellStartRow}:N${cellEndRow}`);
@@ -7892,12 +8029,7 @@
 
       let sheetRowsXml = '';
       for (let r = 1; r <= maxRow; r++) {
-        let rowAttr = `r="${r}"`;
-        if (r === 1) {
-          rowAttr += ` ht="17.25" customHeight="1"`;
-        } else if (r === cellHeaderRow) {
-          rowAttr += ` ht="27" customHeight="1"`;
-        }
+        let rowAttr = `r="${r}" ht="16.5" customHeight="1"`;
 
         let cellsXml = '';
         for (let c = 1; c <= 14; c++) {
@@ -7920,27 +8052,15 @@
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <dimension ref="A1:N${maxRow}"/>
   <sheetViews><sheetView workbookViewId="0"/></sheetViews>
-  <sheetFormatPr defaultRowHeight="19"/>
+  <sheetFormatPr defaultRowHeight="16.5"/>
   <cols>
-    <col min="1" max="1" width="9" customWidth="1"/>
-    <col min="2" max="2" width="12" customWidth="1"/>
-    <col min="3" max="3" width="10" customWidth="1"/>
-    <col min="4" max="4" width="12" customWidth="1"/>
-    <col min="5" max="5" width="10" customWidth="1"/>
-    <col min="6" max="6" width="13" customWidth="1"/>
-    <col min="7" max="7" width="15" customWidth="1"/>
-    <col min="8" max="8" width="11" customWidth="1"/>
-    <col min="9" max="9" width="13" customWidth="1"/>
-    <col min="10" max="10" width="11" customWidth="1"/>
-    <col min="11" max="11" width="10" customWidth="1"/>
-    <col min="12" max="12" width="13" customWidth="1"/>
-    <col min="13" max="13" width="13" customWidth="1"/>
-    <col min="14" max="14" width="14" customWidth="1"/>
+    <col min="1" max="1" width="15.7109375" customWidth="1"/>
+    <col min="2" max="14" width="14" customWidth="1"/>
   </cols>
   <sheetData>${sheetRowsXml}</sheetData>
   ${mergesXml}
   <pageMargins left="0.3" right="0.3" top="0.3" bottom="0.3" header="0.2" footer="0.2"/>
-  <pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/>
+  <pageSetup orientation="landscape" paperSize="9" fitToHeight="0"/>
 </worksheet>`;
 
       const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -7955,11 +8075,12 @@
     <font><b/><sz val="10"/><name val="맑은 고딕"/></font>
     <font><b/><sz val="12"/><name val="맑은 고딕"/></font>
   </fonts>
-  <fills count="4">
+  <fills count="5">
     <fill><patternFill patternType="none"/></fill>
     <fill><patternFill patternType="gray125"/></fill>
     <fill><patternFill patternType="solid"><fgColor rgb="FFFDE9D9"/></patternFill></fill>
     <fill><patternFill patternType="solid"><fgColor rgb="FFDBE5F1"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFFFCC"/></patternFill></fill>
   </fills>
   <borders count="5">
     <border/>
@@ -7985,7 +8106,7 @@
     </border>
   </borders>
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="13">
+  <cellXfs count="17">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
@@ -7993,12 +8114,16 @@
     <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
-    <xf numFmtId="166" fontId="0" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
     <xf numFmtId="0" fontId="0" fillId="0" borderId="3" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
     <xf numFmtId="166" fontId="0" fillId="0" borderId="4" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
     <xf numFmtId="9" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
     <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="164" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="1" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
   </cellXfs>
 </styleSheet>`;
 
