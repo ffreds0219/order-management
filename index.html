@@ -1396,7 +1396,7 @@
     }
 
     
-    #view-production .bento-tile[data-tile-id="tile-form"] .card-head #orderLineSubNav {
+    #view-production .bento-tile[data-tile-id="tile-list"] .card-head #orderLineSubNav {
       margin-right: auto;
     }
 
@@ -2948,7 +2948,8 @@
                 <input id="createDateInput" type="date" style="width:100%; height:35px; padding:0 6px;" />
               </div>
               <div style="display:flex; gap:6px; align-items:center;">
-                <button type="button" class="btn-primary" onclick="generateWorkOrderPreview()">미리보기 생성</button>
+                <button type="button" class="btn-primary" onclick="generateWorkOrderPreview()">작업지시서 생성</button>
+                <button type="button" class="btn-success" onclick="autoGenerateAllWorkOrders()" title="미종료 오더 전체를 라인별·작업 순번 순으로 작업지시서 LIST에 일괄 자동 생성">⚡ 작업지시서 자동 생성</button>
                 <button type="button" class="btn-secondary" onclick="resetWorkOrderCreateForm()">초기화</button>
               </div>
             </div>
@@ -2960,6 +2961,7 @@
                 <button type="button" id="btnSaveHistory" class="btn-primary" onclick="saveCurrentWorkOrderToHistory()">이력에 저장</button>
                 <button type="button" class="btn-secondary" onclick="window.print()">🖨️ 인쇄 / PDF 저장</button>
                 <button type="button" class="btn-success" onclick="exportWorkOrderXlsx()">📥 엑셀로 저장 (.xlsx)</button>
+                <button type="button" class="btn-secondary" onclick="copyCellPlanArea()">📋 셀 투입 계획 복사</button>
               </div>
               <span style="font-size:12px; color:var(--text-secondary);">
                 ※ PDF 저장은 인쇄 창에서 대상을 <strong>"PDF로 저장"</strong>(기본 세로 방향)으로 선택해 주세요.
@@ -3595,24 +3597,6 @@
                         <span class="tile-drag-handle" title="드래그하여 위치 이동">⋮⋮</span>
                         <div class="card-title">2. 신규/순서 오더 등록 및 MES 비고 자동 생성</div>
                       </div>
-                      <div class="sub-nav-group" id="orderLineSubNav">
-                        <button class="sub-nav-btn active" data-line-filter="ALL" onclick="selectOrderLineFilter('ALL')">
-                          <span>• 전체 라인 (J1~J3)</span>
-                          <span class="nav-count-pill" id="navCountALL">0</span>
-                        </button>
-                        <button class="sub-nav-btn" data-line-filter="J1" onclick="selectOrderLineFilter('J1')">
-                          <span>• J1 라인 관리</span>
-                          <span class="nav-count-pill" id="navCountJ1">0</span>
-                        </button>
-                        <button class="sub-nav-btn" data-line-filter="J2" onclick="selectOrderLineFilter('J2')">
-                          <span>• J2 라인 관리</span>
-                          <span class="nav-count-pill" id="navCountJ2">0</span>
-                        </button>
-                        <button class="sub-nav-btn" data-line-filter="J3" onclick="selectOrderLineFilter('J3')">
-                          <span>• J3 라인 관리</span>
-                          <span class="nav-count-pill" id="navCountJ3">0</span>
-                        </button>
-                      </div>
                       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                         <div class="tile-controls" data-tile-controls="tile-form"></div>
                         <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="position:fixed; left:-9999px; top:0; opacity:0;" onchange="handleExcelFileUpload(event)" />
@@ -3780,6 +3764,24 @@
                       <div style="display:flex; align-items:center; gap:6px;">
                         <span class="tile-drag-handle" title="드래그하여 위치 이동">⋮⋮</span>
                         <div class="card-title" id="orderListCardTitle">3. 등록 오더 목록 (전체 라인 · 순서별 정렬)</div>
+                      </div>
+                      <div class="sub-nav-group" id="orderLineSubNav" style="margin-right:auto;">
+                        <button type="button" class="sub-nav-btn active" data-line-filter="ALL" onclick="selectOrderLineFilter('ALL', event)">
+                          <span>• 전체 라인 (J1~J3)</span>
+                          <span class="nav-count-pill" id="navCountALL">0</span>
+                        </button>
+                        <button type="button" class="sub-nav-btn" data-line-filter="J1" onclick="selectOrderLineFilter('J1', event)">
+                          <span>• J1 라인 관리</span>
+                          <span class="nav-count-pill" id="navCountJ1">0</span>
+                        </button>
+                        <button type="button" class="sub-nav-btn" data-line-filter="J2" onclick="selectOrderLineFilter('J2', event)">
+                          <span>• J2 라인 관리</span>
+                          <span class="nav-count-pill" id="navCountJ2">0</span>
+                        </button>
+                        <button type="button" class="sub-nav-btn" data-line-filter="J3" onclick="selectOrderLineFilter('J3', event)">
+                          <span>• J3 라인 관리</span>
+                          <span class="nav-count-pill" id="navCountJ3">0</span>
+                        </button>
                       </div>
                       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                         <div class="tile-controls" data-tile-controls="tile-list"></div>
@@ -6218,6 +6220,12 @@
       };
     }
 
+    function datePartsToExcelSerial(parts) {
+      if (!parts || !isFinite(parts.year) || !isFinite(parts.month) || !isFinite(parts.day)) return null;
+      const utcMs = Date.UTC(parts.year, parts.month - 1, parts.day);
+      return Math.round(utcMs / 86400000) + 25569;
+    }
+
     function parseFlexibleDate(val, fallbackYear) {
       const s = String(val ?? '').trim();
       if (!s) return null;
@@ -6626,9 +6634,11 @@
             quantityDisplay: isFinite(qtyNum) ? formatIntComma(qtyNum) : cols[16],
             sequence: cols[17],
             orderNo: orderNoRaw,
+            startDateSerial: datePartsToExcelSerial(startDateParts),
             startDateDisplay: formatMonthDay(startDateParts, cols[19]),
             colU: cols[20],
             startHour,
+            endDateSerial: datePartsToExcelSerial(endDateParts),
             endDateDisplay: formatMonthDay(endDateParts, cols[22]),
             endHour,
             cellCount: isFinite(cellCountNum) ? cellCountNum : null,
@@ -6922,10 +6932,34 @@
     /* ==========================================================================
        9. 작업지시서 생성 · 미리보기 · LIST 저장 (스냅샷)
        ========================================================================== */
+    function getSortedActiveOrders() {
+      return appState.orders
+        .filter(o => o.closedStatus !== '종료')
+        .map((o, origIdx) => ({ o, origIdx }))
+        .sort((a, b) => {
+          const wa = String(a.o.workplace ?? '').trim();
+          const wb = String(b.o.workplace ?? '').trim();
+          if (wa !== wb) {
+            if (!wa) return 1;
+            if (!wb) return -1;
+            const wCmp = wa.localeCompare(wb, 'ko', { numeric: true });
+            if (wCmp !== 0) return wCmp;
+          }
+          const sa = String(a.o.seq ?? '').trim();
+          const sb = String(b.o.seq ?? '').trim();
+          const na = sa !== '' && isFinite(Number(sa)) ? Number(sa) : Infinity;
+          const nb = sb !== '' && isFinite(Number(sb)) ? Number(sb) : Infinity;
+          if (na !== nb) return na - nb;
+          if (sa !== sb) return sa.localeCompare(sb, 'ko', { numeric: true });
+          return a.origIdx - b.origIdx;
+        })
+        .map(item => item.o);
+    }
+
     function renderCreateSelects() {
       const orderSel = document.getElementById('createOrderSelect');
       const prevOrder = orderSel.value;
-      const activeOrders = appState.orders.filter(o => o.closedStatus !== '종료');
+      const activeOrders = getSortedActiveOrders();
 
       if (!activeOrders.length) {
         orderSel.innerHTML = `<option value="">-- 등록된 미종료 오더가 없습니다 --</option>`;
@@ -6966,7 +7000,7 @@
     }
 
     function onCreateOrderChange() {
-      const activeOrders = appState.orders.filter(o => o.closedStatus !== '종료');
+      const activeOrders = getSortedActiveOrders();
       const idxStr = document.getElementById('createOrderSelect').value;
       if (idxStr === '' || !activeOrders[Number(idxStr)]) return;
 
@@ -6988,7 +7022,7 @@
     }
 
     function generateWorkOrderPreview() {
-      const activeOrders = appState.orders.filter(o => o.closedStatus !== '종료');
+      const activeOrders = getSortedActiveOrders();
       const orderIdxStr = document.getElementById('createOrderSelect').value;
       const powerId = document.getElementById('createPowerSelect').value;
       const dept = document.getElementById('createDeptInput').value.trim() || '모듈생산팀';
@@ -7025,13 +7059,16 @@
         let exactTotalPlan = 0;
         const cellRows = matchedCells.map(c => {
           const p = c.parsed;
-          const exactPlan1 = p.quantity / p.cellCount;
+          const exactPlan1 = Math.round(p.quantity / p.cellCount);
           exactTotalPlan += exactPlan1;
 
           return {
             sequence: p.sequence,
+            year: p.year,
+            startDateSerial: p.startDateSerial ?? null,
             startDate: p.startDateDisplay,
             startHour: p.startHour ? `${p.startHour}시` : '',
+            endDateSerial: p.endDateSerial ?? null,
             endDate: p.endDateDisplay,
             endHour: p.endHour ? `${p.endHour}시` : '',
             batch: p.batch,
@@ -7090,6 +7127,182 @@
       } else {
         buildAndRender();
       }
+    }
+
+    function autoGenerateAllWorkOrders() {
+      const activeOrders = getSortedActiveOrders();
+      if (!activeOrders.length) {
+        alert('등록된 미종료 오더가 없습니다.');
+        return;
+      }
+
+      const powerKeys = Object.keys(appState.powerRanges).sort((a, b) => Number(a) - Number(b));
+      if (!powerKeys.length) {
+        alert('저장된 출력 범위가 없습니다. [출력 범위 등록] 메뉴에서 먼저 등록해 주세요.');
+        return;
+      }
+
+      const dept = document.getElementById('createDeptInput').value.trim() || '모듈생산팀';
+      const author = document.getElementById('createAuthorInput').value.trim();
+      const writeDate = document.getElementById('createDateInput').value || getTodayISO();
+
+      const validItems = [];
+      const skippedReasons = [];
+
+      activeOrders.forEach((order, idx) => {
+        const bom = appState.boms[order.bomNo];
+        if (!bom) {
+          skippedReasons.push(`• ${order.workplace || '-'} | ${order.orderNo}: BOM 번호 [${order.bomNo || '미지정'}] 미등록`);
+          return;
+        }
+
+        const targetCode = (order.materialCode || '').trim().toLowerCase();
+        const matchedPowerId = powerKeys.find(k => {
+          const pr = appState.powerRanges[k];
+          return (pr.modelCode || '').trim().toLowerCase() === targetCode;
+        });
+        if (!matchedPowerId) {
+          skippedReasons.push(`• ${order.workplace || '-'} | ${order.orderNo}: 모델코드 [${order.materialCode || '미지정'}] 일치 출력 범위 없음`);
+          return;
+        }
+
+        const matchedCells = appState.cells.filter(c => c.parsed.orderNo === order.orderNo);
+        const invalidCell = matchedCells.find(c => {
+          const p = c.parsed;
+          return p.quantity === null || !isFinite(p.quantity) || p.cellCount === null || !isFinite(p.cellCount) || p.cellCount <= 0;
+        });
+        if (invalidCell) {
+          skippedReasons.push(`• ${order.workplace || '-'} | ${order.orderNo}: 셀 투입 계획 수량 또는 셀 수량(Y열) 누락`);
+          return;
+        }
+
+        validItems.push({ order, bom, powerObj: appState.powerRanges[matchedPowerId], matchedCells, orderIdx: idx });
+      });
+
+      if (!validItems.length) {
+        alert('자동 생성 가능한 오더가 없습니다.\n\n[제외 사유]\n' + skippedReasons.join('\n'));
+        return;
+      }
+
+      const executeBatch = () => {
+        const nowStr = getNowDateTimeStr();
+        let createdCount = 0;
+        let updatedCount = 0;
+        let lastSnapshot = null;
+        let lastHistoryId = null;
+
+        validItems.forEach((item, seqIdx) => {
+          const { order, bom, powerObj, matchedCells } = item;
+          let exactTotalPlan = 0;
+
+          const cellRows = matchedCells.map(c => {
+            const p = c.parsed;
+            const exactPlan1 = Math.round(p.quantity / p.cellCount);
+            exactTotalPlan += exactPlan1;
+
+            return {
+              sequence: p.sequence,
+              year: p.year,
+              startDateSerial: p.startDateSerial ?? null,
+              startDate: p.startDateDisplay,
+              startHour: p.startHour ? `${p.startHour}시` : '',
+              endDateSerial: p.endDateSerial ?? null,
+              endDate: p.endDateDisplay,
+              endHour: p.endHour ? `${p.endHour}시` : '',
+              batch: p.batch,
+              materialCode: p.materialCode,
+              location: p.location,
+              efficiencyDisplay: p.efficiencyDisplay,
+              efficiencyRaw: p.efficiencyRaw,
+              color: p.color,
+              mixing: p.mixing,
+              quantity: p.quantity,
+              exactPlan1,
+              displayPlan1: Math.round(exactPlan1)
+            };
+          });
+
+          const displayPlan2 = Math.round(exactTotalPlan);
+          const visiblePowerRows = powerObj.rows
+            .filter(r => r.ratio !== null && r.ratio !== '')
+            .map(r => ({
+              grade: r.grade,
+              low: r.low,
+              high: r.high,
+              ratio: Number(r.ratio)
+            }));
+
+          const snapshot = {
+            dept,
+            author,
+            writeDate,
+            order: JSON.parse(JSON.stringify(order)),
+            bom: JSON.parse(JSON.stringify(bom)),
+            powerId: powerObj.id,
+            powerName: powerObj.modelCode ? `${powerObj.modelCode} (${powerObj.modelName || ''})` : powerObj.name,
+            powerRows: visiblePowerRows,
+            cellRows,
+            exactTotalPlan,
+            displayPlan2
+          };
+
+          const targetOrderNo = String(order.orderNo || '').trim();
+          const dupIdx = appState.history.findIndex(h => String(h.snapshot?.order?.orderNo || '').trim() === targetOrderNo);
+
+          if (dupIdx >= 0) {
+            appState.history[dupIdx].snapshot = snapshot;
+            appState.history[dupIdx].updatedLogs.push(nowStr);
+            lastHistoryId = appState.history[dupIdx].id;
+            updatedCount++;
+          } else {
+            const newId = `wo_${Date.now()}_${seqIdx}`;
+            appState.history.push({
+              id: newId,
+              savedAt: nowStr,
+              updatedLogs: [],
+              snapshot
+            });
+            lastHistoryId = newId;
+            createdCount++;
+          }
+          lastSnapshot = snapshot;
+        });
+
+        if (lastSnapshot) {
+          currentPreviewSnapshot = lastSnapshot;
+          editingHistoryId = lastHistoryId;
+          document.getElementById('editingHistoryBadge').classList.remove('hidden');
+          document.getElementById('btnSaveHistory').textContent = '수정 내용 저장';
+          renderWorkOrderSheet(currentPreviewSnapshot);
+          document.getElementById('woPreviewArea').classList.remove('hidden');
+        }
+
+        saveAppState();
+        refreshAllUI();
+
+        let msg = `라인·작업순번 순 작업지시서 자동 생성 완료 (신규 ${createdCount}건, 갱신 ${updatedCount}건)`;
+        if (skippedReasons.length) {
+          msg += ` / 제외 ${skippedReasons.length}건`;
+          alert(`${msg}\n\n[자동 생성 제외 항목]\n${skippedReasons.join('\n')}`);
+        } else {
+          showToast(msg);
+        }
+      };
+
+      const previewLines = validItems.map((it, i) =>
+        `${i + 1}. [${it.order.workplace}] ${it.order.orderNo} (순번: ${it.order.seq || '-'}, BOM: ${it.bom.bomNo}, 셀: ${it.matchedCells.length}행)`
+      ).join('<br/>');
+
+      const skipNotice = skippedReasons.length
+        ? `<br/><br/><span style="color:var(--status-warn); font-weight:700;">※ 조건 미충족 제외 ${skippedReasons.length}건:</span><br/>${skippedReasons.map(escapeHtml).join('<br/>')}`
+        : '';
+
+      openConfirmModal(
+        '작업지시서 일괄 자동 생성 확인',
+        `라인별 · 작업 순번 순으로 총 <strong>${validItems.length}건</strong>의 작업지시서를 생성하여 LIST에 저장합니다.<br/>(동일 오더번호가 이미 LIST에 있으면 최신 내용으로 덮어씁니다.)<br/><br/><div style="max-height:180px; overflow-y:auto; padding:8px; background:var(--bg-subtle); border-radius:6px; font-size:12px;">${previewLines}</div>${skipNotice}`,
+        executeBatch,
+        { okText: '일괄 생성 실행' }
+      );
     }
 
     function renderWorkOrderSheet(snap, targetMountId = 'woSheetMount') {
@@ -7574,6 +7787,7 @@
                   ${!isEditMode ? `<button type="button" class="btn-primary btn-sm" onclick="switchHistoryPreviewToEdit()">✏️ 수정 모드</button>` : ''}
                   <button type="button" class="btn-secondary btn-sm" onclick="printHistoryItem()">🖨️ 인쇄 / PDF 저장</button>
                   <button type="button" class="btn-success btn-sm" onclick="exportHistoryItemXlsx()">📥 엑셀로 저장 (.xlsx)</button>
+                  <button type="button" class="btn-secondary btn-sm" onclick="copyHistoryCellPlanArea()">📋 셀 투입 계획 복사</button>
                 </div>
                 <button type="button" class="btn-secondary btn-sm" onclick="closeHistoryPreview()">✕ 닫기</button>
               </div>
@@ -7714,12 +7928,15 @@
       let exactTotalPlan = 0;
       const cellRows = matchedCells.map(c => {
         const p = c.parsed;
-        const exactPlan1 = p.quantity / p.cellCount;
+        const exactPlan1 = Math.round(p.quantity / p.cellCount);
         exactTotalPlan += exactPlan1;
         return {
           sequence: p.sequence,
+          year: p.year,
+          startDateSerial: p.startDateSerial ?? null,
           startDate: p.startDateDisplay,
           startHour: p.startHour ? `${p.startHour}시` : '',
+          endDateSerial: p.endDateSerial ?? null,
           endDate: p.endDateDisplay,
           endHour: p.endHour ? `${p.endHour}시` : '',
           batch: p.batch,
@@ -7829,6 +8046,139 @@
     /* ==========================================================================
        10. 외부 라이브러리 없는 .xlsx 출력 엔진 (작업지시서 양식 완전 일치)
        ========================================================================== */
+    function formatIsoDateForCopy(serialVal, fallbackDateStr, fallbackYear) {
+      let parts = null;
+      if (serialVal !== null && serialVal !== undefined && String(serialVal).trim() !== '' && isFinite(Number(serialVal))) {
+        parts = excelSerialToParts(Number(serialVal));
+      }
+      if (!parts) {
+        parts = parseFlexibleDate(fallbackDateStr, fallbackYear);
+      }
+      if (parts && isFinite(parts.year) && isFinite(parts.month) && isFinite(parts.day)) {
+        return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
+      }
+      return String(fallbackDateStr ?? '').trim();
+    }
+
+    function copyCellPlanFromSnapshot(snap) {
+      if (!snap) {
+        alert('먼저 작업지시서 미리보기를 생성해 주세요.');
+        return;
+      }
+
+      const cellRows = snap.cellRows || [];
+      if (!cellRows.length) {
+        alert('복사할 셀 투입 계획 데이터가 없습니다.');
+        return;
+      }
+
+      const fallbackYear = parseInt(String(snap.writeDate || '').slice(0, 4), 10) || new Date().getFullYear();
+
+      const tsvLines = cellRows.map(c => {
+        const startIso = formatIsoDateForCopy(c.startDateSerial, c.startDate, c.year || fallbackYear);
+        const endIso = formatIsoDateForCopy(c.endDateSerial, c.endDate, c.year || fallbackYear);
+        const sHour = String(c.startHour ?? '').replace(/시$/g, '').trim();
+        const eHour = String(c.endHour ?? '').replace(/시$/g, '').trim();
+        const effStr = (c.efficiencyRaw !== null && isFinite(Number(c.efficiencyRaw)))
+          ? `${(Number(c.efficiencyRaw) * 100).toFixed(2)}%`
+          : String(c.efficiencyDisplay ?? '');
+        const qtyStr = formatIntComma(c.quantity);
+        const plan1Str = formatIntComma(Math.round(Number(c.exactPlan1 || 0)));
+
+        return [
+          c.sequence ?? '',
+          startIso,
+          sHour,
+          endIso,
+          eHour,
+          c.batch ?? '',
+          c.materialCode ?? '',
+          c.location ?? '',
+          effStr,
+          c.color ?? '',
+          c.mixing ?? '',
+          qtyStr,
+          plan1Str
+        ].join('\t');
+      });
+
+      const baseCellStyle = "border:0.5pt solid #000000; font-family:'맑은 고딕','Malgun Gothic',sans-serif; font-size:10pt; text-align:center; vertical-align:middle; background:#ffffff; color:#000000; height:16.5pt;";
+      const htmlRows = cellRows.map(c => {
+        const startIso = formatIsoDateForCopy(c.startDateSerial, c.startDate, c.year || fallbackYear);
+        const endIso = formatIsoDateForCopy(c.endDateSerial, c.endDate, c.year || fallbackYear);
+        const sHour = String(c.startHour ?? '').replace(/시$/g, '').trim();
+        const eHour = String(c.endHour ?? '').replace(/시$/g, '').trim();
+        const effStr = (c.efficiencyRaw !== null && isFinite(Number(c.efficiencyRaw)))
+          ? `${(Number(c.efficiencyRaw) * 100).toFixed(2)}%`
+          : String(c.efficiencyDisplay ?? '');
+        const qtyStr = formatIntComma(c.quantity);
+        const plan1Str = formatIntComma(Math.round(Number(c.exactPlan1 || 0)));
+
+        return `<tr style="height:16.5pt;">
+          <td style="${baseCellStyle}">${escapeHtml(c.sequence ?? '')}</td>
+          <td style="${baseCellStyle} mso-number-format:'\@';">${escapeHtml(startIso)}</td>
+          <td style="${baseCellStyle}">${escapeHtml(sHour)}</td>
+          <td style="${baseCellStyle} mso-number-format:'\@';">${escapeHtml(endIso)}</td>
+          <td style="${baseCellStyle}">${escapeHtml(eHour)}</td>
+          <td style="${baseCellStyle} mso-number-format:'\@';">${escapeHtml(c.batch ?? '')}</td>
+          <td style="${baseCellStyle} mso-number-format:'\@';">${escapeHtml(c.materialCode ?? '')}</td>
+          <td style="${baseCellStyle}">${escapeHtml(c.location ?? '')}</td>
+          <td style="${baseCellStyle} mso-number-format:'0.00%';">${escapeHtml(effStr)}</td>
+          <td style="${baseCellStyle}">${escapeHtml(c.color ?? '')}</td>
+          <td style="${baseCellStyle}">${escapeHtml(c.mixing ?? '')}</td>
+          <td style="${baseCellStyle} mso-number-format:'#,##0';">${escapeHtml(qtyStr)}</td>
+          <td style="${baseCellStyle} mso-number-format:'#,##0';">${escapeHtml(plan1Str)}</td>
+        </tr>`;
+      }).join('');
+
+      const htmlPayload = `<table style="border-collapse:collapse; font-family:'맑은 고딕','Malgun Gothic',sans-serif; font-size:10pt;"><tbody>${htmlRows}</tbody></table>`;
+      const plainPayload = tsvLines.join('\n');
+
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = plainPayload;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`셀 투입 계획 ${cellRows.length}행(계획 수량(1)까지)이 복사되었습니다. 엑셀에 붙여넣기(Ctrl+V) 하세요.`);
+      };
+
+      if (navigator.clipboard && typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
+        try {
+          const item = new ClipboardItem({
+            'text/plain': new Blob([plainPayload], { type: 'text/plain' }),
+            'text/html': new Blob([htmlPayload], { type: 'text/html' })
+          });
+          navigator.clipboard.write([item]).then(() => {
+            showToast(`셀 투입 계획 ${cellRows.length}행(계획 수량(1)까지)이 복사되었습니다. 엑셀에 붙여넣기(Ctrl+V) 하세요.`);
+          }).catch(() => {
+            if (navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(plainPayload).then(() => {
+                showToast(`셀 투입 계획 ${cellRows.length}행(계획 수량(1)까지)이 복사되었습니다. 엑셀에 붙여넣기(Ctrl+V) 하세요.`);
+              }).catch(fallbackCopy);
+            } else {
+              fallbackCopy();
+            }
+          });
+        } catch (e) {
+          fallbackCopy();
+        }
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    function copyCellPlanArea() {
+      copyCellPlanFromSnapshot(currentPreviewSnapshot);
+    }
+
+    function copyHistoryCellPlanArea() {
+      copyCellPlanFromSnapshot(historyInlineDraftSnapshot);
+    }
+
     function exportWorkOrderXlsx() {
       if (!currentPreviewSnapshot) {
         alert('먼저 작업지시서 미리보기를 생성해 주세요.');
@@ -7960,32 +8310,64 @@
       cellHeaders.forEach(([c, label]) => setCell(cellHeaderRow, c, 's', label, 3));
 
       if (cellRows.length > 0) {
+        const fallbackYear = parseInt(String(snap.writeDate || '').slice(0, 4), 10) || new Date().getFullYear();
         cellRows.forEach((c, idx) => {
           const r = cellStartRow + idx;
           const seqNumVal = Number(c.sequence);
           if (String(c.sequence ?? '').trim() !== '' && isFinite(seqNumVal)) {
-            setCell(r, 1, 'n', seqNumVal, 4);
+            setCell(r, 1, 'n', seqNumVal, 17);
           } else {
-            setCell(r, 1, 's', c.sequence, 4);
+            setCell(r, 1, 's', c.sequence, 17);
           }
-          setCell(r, 2, 's', c.startDate, 4);
-          setCell(r, 3, 's', c.startHour, 4);
-          setCell(r, 4, 's', c.endDate, 4);
-          setCell(r, 5, 's', c.endHour, 4);
-          setCell(r, 6, 's', c.batch, 4);
-          setCell(r, 7, 's', c.materialCode, 4);
-          setCell(r, 8, 's', c.location, 4);
+
+          const startSerial = (c.startDateSerial !== null && c.startDateSerial !== undefined && isFinite(Number(c.startDateSerial)))
+            ? Number(c.startDateSerial)
+            : datePartsToExcelSerial(parseFlexibleDate(c.startDate, c.year || fallbackYear));
+          if (startSerial !== null && isFinite(startSerial)) {
+            setCell(r, 2, 'n', startSerial, 20);
+          } else {
+            setCell(r, 2, 's', c.startDate, 17);
+          }
+
+          const sHourNum = Number(String(c.startHour ?? '').replace(/[^0-9.-]/g, ''));
+          if (String(c.startHour ?? '').trim() !== '' && isFinite(sHourNum)) {
+            setCell(r, 3, 'n', sHourNum, 17);
+          } else {
+            setCell(r, 3, 's', c.startHour, 17);
+          }
+
+          const endSerial = (c.endDateSerial !== null && c.endDateSerial !== undefined && isFinite(Number(c.endDateSerial)))
+            ? Number(c.endDateSerial)
+            : datePartsToExcelSerial(parseFlexibleDate(c.endDate, c.year || fallbackYear));
+          if (endSerial !== null && isFinite(endSerial)) {
+            setCell(r, 4, 'n', endSerial, 20);
+          } else {
+            setCell(r, 4, 's', c.endDate, 17);
+          }
+
+          const eHourNum = Number(String(c.endHour ?? '').replace(/[^0-9.-]/g, ''));
+          if (String(c.endHour ?? '').trim() !== '' && isFinite(eHourNum)) {
+            setCell(r, 5, 'n', eHourNum, 17);
+          } else {
+            setCell(r, 5, 's', c.endHour, 17);
+          }
+
+          setCell(r, 6, 's', c.batch, 17);
+          setCell(r, 7, 's', c.materialCode, 17);
+          setCell(r, 8, 's', c.location, 17);
           if (c.efficiencyRaw !== null && isFinite(c.efficiencyRaw)) {
-            setCell(r, 9, 'n', c.efficiencyRaw, 11);
+            setCell(r, 9, 'n', c.efficiencyRaw, 18);
           } else {
-            setCell(r, 9, 's', c.efficiencyDisplay, 4);
+            setCell(r, 9, 's', c.efficiencyDisplay, 17);
           }
-          setCell(r, 10, 's', c.color, 4);
-          setCell(r, 11, 's', c.mixing, 4);
-          setCell(r, 12, 'n', c.quantity, 6);
-          setCell(r, 13, 'n', c.exactPlan1, 6);
+          setCell(r, 10, 's', c.color, 17);
+          setCell(r, 11, 's', c.mixing, 17);
+          const intPlan1 = Math.round(Number(c.exactPlan1));
+          setCell(r, 12, 'n', c.quantity, 19);
+          setCell(r, 13, 'n', intPlan1, 19);
           if (idx === 0) {
-            setCell(r, 14, 'f', snap.exactTotalPlan, 12, `SUM(M${cellStartRow}:M${cellEndRow})`);
+            const sumIntPlan1 = cellRows.reduce((acc, row) => acc + Math.round(Number(row.exactPlan1 || 0)), 0);
+            setCell(r, 14, 'f', sumIntPlan1, 12, `SUM(M${cellStartRow}:M${cellEndRow})`);
           } else {
             setCell(r, 14, 's', '', 12);
           }
@@ -8106,7 +8488,7 @@
     </border>
   </borders>
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="17">
+  <cellXfs count="21">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
@@ -8124,6 +8506,10 @@
     <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="14" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
   </cellXfs>
 </styleSheet>`;
 
@@ -9308,7 +9694,16 @@
       });
     }
 
-    function selectOrderLineFilter(lineFilter) {
+    function selectOrderLineFilter(lineFilter, ev) {
+      const scrollContainer = document.querySelector(".main-scroll");
+      const prevScrollTop = scrollContainer ? scrollContainer.scrollTop : 0;
+      const targetBtn = (ev && ev.currentTarget)
+        ? ev.currentTarget
+        : document.querySelector(`#orderLineSubNav .sub-nav-btn[data-line-filter="${lineFilter}"]`);
+      const prevBtnTop = targetBtn && typeof targetBtn.getBoundingClientRect === "function"
+        ? targetBtn.getBoundingClientRect().top
+        : null;
+
       selectedLineFilter = lineFilter;
       switchTab("tab-order");
 
@@ -9317,6 +9712,24 @@
         document.getElementById("orderSeq").value = getNextSeqForLine(lineFilter);
       }
       renderAll();
+
+      const focusBtn = targetBtn || document.querySelector(`#orderLineSubNav .sub-nav-btn[data-line-filter="${lineFilter}"]`);
+      if (scrollContainer) {
+        let nextScrollTop = prevScrollTop;
+        if (prevBtnTop !== null && focusBtn && typeof focusBtn.getBoundingClientRect === "function") {
+          const newBtnTop = focusBtn.getBoundingClientRect().top;
+          nextScrollTop = prevScrollTop + (newBtnTop - prevBtnTop);
+        }
+        scrollContainer.scrollTop = Math.max(0, nextScrollTop);
+      }
+
+      if (focusBtn && typeof focusBtn.focus === "function") {
+        try {
+          focusBtn.focus({ preventScroll: true });
+        } catch (e) {
+          focusBtn.focus();
+        }
+      }
     }
 
     function assembleBaseSpec(mat) {
